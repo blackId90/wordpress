@@ -7,6 +7,7 @@ services:
       MARIADB_ROOT_PASSWORD: "root"
     volumes:
       - db_data:/var/lib/mysql
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -30,7 +31,7 @@ services:
       WORDPRESS_DB_USER: "root"
       WORDPRESS_DB_PASSWORD: "root"
       WORDPRESS_URL: "http://localhost:8080"
-      WORDPRESS_TITLE: "WordPress Local"
+      WORDPRESS_TITLE: "Fresh Consultant"
       WORDPRESS_ADMIN_USER: "admin"
       WORDPRESS_ADMIN_PASSWORD: "admin"
       WORDPRESS_ADMIN_EMAIL: "admin@example.com"

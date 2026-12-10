@@ -4,6 +4,7 @@
 .superpowers
 docs
 images
+docker/db
 wp-content
 .editorconfig
 AGENTS.md

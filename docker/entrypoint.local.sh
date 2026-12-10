@@ -35,6 +35,7 @@ if ! wp theme is-active fresh-consultant --path="$APP_DIR" >/dev/null 2>&1; then
   wp theme activate fresh-consultant --path="$APP_DIR"
 fi
 wp fresh seed --path="$APP_DIR"
+wp rewrite flush --hard --path="$APP_DIR"
 
 # File bind-mount tetap milik host user
 chown -R "${APACHE_RUN_USER}:${APACHE_RUN_GROUP}" "$APP_DIR" || true
