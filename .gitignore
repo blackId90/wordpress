@@ -2,7 +2,6 @@
 **/node_modules/
 
 # WordPress runtime/generated
-wp-content/uploads/
 wp-content/upgrade/
 wp-content/languages/
 wp-content/cache/
@@ -12,6 +11,7 @@ wp-content/cache/
 wp-config.php
 .env
 *.sql
+!docker/db/init/*.sql
 *.zip
 
 # Tooling/OS
