@@ -30,6 +30,10 @@ if ! wp core is-installed --path="$APP_DIR" >/dev/null 2>&1; then
     --skip-email
 fi
 
+# Aktifkan tema dan isi konten demo (idempoten).
+wp theme activate fresh-consultant --path="$APP_DIR"
+wp fresh seed --path="$APP_DIR"
+
 # File bind-mount tetap milik host user
 chown -R "${APACHE_RUN_USER}:${APACHE_RUN_GROUP}" "$APP_DIR" || true
 
