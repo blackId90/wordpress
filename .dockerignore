@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vscode
+.superpowers
+docs
+images
+wp-content
+.editorconfig
+AGENTS.md
+GLOSSARY.md
+README.md
+*.log
+**/node_modules

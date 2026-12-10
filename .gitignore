@@ -1,0 +1,27 @@
+# Dependencies
+**/node_modules/
+
+# WordPress runtime/generated
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/languages/
+wp-content/cache/
+*.log
+
+# Local config/secrets
+wp-config.php
+.env
+*.sql
+*.zip
+
+# Tooling/OS
+.superpowers/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Non-deliverable content
+wp-content/themes/ipsum/
+wp-content/themes/twentytwenty*/
+wp-content/plugins/akismet/
+wp-content/plugins/hello.php

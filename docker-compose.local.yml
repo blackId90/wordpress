@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mariadb:11
+    container_name: wordpress-db-local
+    environment:
+      MARIADB_DATABASE: "wordpress_local"
+      MARIADB_ROOT_PASSWORD: "root"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  wordpress:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    container_name: wordpress-local
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: "db:3306"
+      WORDPRESS_DB_NAME: "wordpress_local"
+      WORDPRESS_DB_USER: "root"
+      WORDPRESS_DB_PASSWORD: "root"
+      WORDPRESS_URL: "http://localhost:8080"
+      WORDPRESS_TITLE: "WordPress Local"
+      WORDPRESS_ADMIN_USER: "admin"
+      WORDPRESS_ADMIN_PASSWORD: "admin"
+      WORDPRESS_ADMIN_EMAIL: "admin@example.com"
+      APACHE_RUN_USER: "hostuser"
+      APACHE_RUN_GROUP: "hostgroup"
+    volumes:
+      - ./wp-content:/var/www/html/wp-content
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 1g #512m
+    cpus: 1.0 #0.5
+    restart: unless-stopped
+
+volumes:
+  db_data:
