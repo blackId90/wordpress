@@ -22,8 +22,11 @@ The `-f` flag is required because the file is not `docker-compose.yml`. Compose
 starts a local MariaDB service and a WordPress service; no external network or
 database is needed.
 
-The first boot installs WordPress, activates `fresh-consultant`, and seeds the
-demo content. Open http://localhost:8080 and sign in with `admin` / `admin`.
+The first boot imports `docker/db/init/wordpress_local.sql`, which contains the
+WordPress install, the active `fresh-consultant` theme, and the seeded demo
+content. If the snapshot is absent, the entrypoint installs WordPress and seeds
+the demo content instead. Open http://localhost:8080 and sign in with `admin` /
+`admin`.
 
 If mounted files get the wrong owner, rebuild with your host IDs:
 
@@ -34,13 +37,43 @@ HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker-compose.local.yml u
 ## Reset
 
 The database lives in the `db_data` Docker volume. Removing the volume resets
-WordPress to a clean first boot:
+WordPress to the committed snapshot on the next start:
 
 ```bash
 docker compose -f docker-compose.local.yml down -v
-rm -rf wp-content/uploads
 docker compose -f docker-compose.local.yml up -d --build
 ```
+
+Committed media lives in `wp-content/uploads/`. Restore it with Git if a local
+test changed or removed those files:
+
+```bash
+git restore wp-content/uploads
+```
+
+## Database Snapshot
+
+MariaDB imports `docker/db/init/wordpress_local.sql` automatically when the
+`db_data` volume is empty. The snapshot contains 120 pelatihan, the starter
+pages, menus, taxonomies, meta, attachment records, and theme options. The
+matching media files are committed in `wp-content/uploads/`, so the restored
+site does not depend on re-seeding.
+
+The snapshot targets `http://localhost:8080`. If the port changes, regenerate
+the snapshot or run a database search-replace for the old and new URLs.
+
+The WordPress container does not include `mysqldump`, so regenerate the snapshot
+from the database container:
+
+```bash
+docker compose -f docker-compose.local.yml exec -T db \
+  mariadb-dump --protocol=socket -uroot -proot \
+  --default-character-set=utf8mb4 --single-transaction --quick \
+  --databases wordpress_local > docker/db/init/wordpress_local.sql
+```
+
+Changes made to the running database are not written back to the snapshot.
+Re-export deliberately when a new snapshot is required.
 
 ## Theme Activation
 
@@ -59,7 +92,8 @@ idempotent.
 
 ## Demo Content
 
-The entrypoint seeds demo content automatically. To run the seeder manually:
+The SQL snapshot provides the demo content on first boot. The seeder remains a
+fallback when the snapshot is absent. To run the seeder manually:
 
 ```bash
 docker exec wordpress-local wp --allow-root --path=/var/www/html fresh seed
@@ -112,6 +146,8 @@ The theme uses WordPress coding standards, tabs, the `fc_` prefix, the
 Committed:
 
 - `wp-content/themes/fresh-consultant/`
+- Demo media in `wp-content/uploads/`
+- `docker/db/init/wordpress_local.sql`
 - Docker configuration and the local entrypoint
 - Setup and architecture documentation
 - Design references in `images/`
@@ -120,8 +156,10 @@ Ignored:
 
 - The inactive `ipsum` theme and stock `twentytwenty*` themes
 - Stock `akismet` and `hello.php` plugins
-- Generated WordPress data: uploads, upgrades, languages, and cache
-- Local editor settings, logs, database dumps, and `.superpowers/`
+- Generated WordPress data: upgrades, languages, and cache
+- Local editor settings, logs, database dumps other than the init snapshot, and `.superpowers/`
+
+New uploads created while testing are untracked. Review them before committing.
 
 ## Verification
 
@@ -130,6 +168,8 @@ phpcs --standard=WordPress wp-content/themes/fresh-consultant
 node --check wp-content/themes/fresh-consultant/assets/js/main.js
 docker exec wordpress-local wp --allow-root --path=/var/www/html theme list
 docker exec wordpress-local wp --allow-root --path=/var/www/html post list --post_type=pelatihan --format=count
+docker exec wordpress-local wp --allow-root --path=/var/www/html post list --post_type=attachment --format=count
+docker logs wordpress-db-local 2>&1 | tail -30
 docker logs wordpress-local 2>&1 | tail -50
 ```
 
